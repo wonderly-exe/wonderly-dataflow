@@ -8,7 +8,7 @@ point of light is one row, and pairs it with exact 2D analytics.
 You need Node.js 22.12 or newer (`node -v`).
 
 ```bash
-git clone https://github.com/MaysamMB/wonderly-dataflow
+git clone https://github.com/wonderly-exe/wonderly-dataflow
 cd wonderly-dataflow
 npm install
 npm run dev
