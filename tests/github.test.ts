@@ -59,6 +59,10 @@ describe('GitHub account', () => {
     await expect(load({})).rejects.toMatchObject({ kind: 'not-found', message: expect.stringContaining('"ada"') })
   })
 
+  it('says whose commits are counted', async () => {
+    expect((await load()).view.nouns.event[1]).toBe('commits by ada')
+  })
+
   it('searches the repositories of an organization, not its commits as an author', async () => {
     const { ctx, asked } = context({ ...ROUTES, '/users/ada': profileJson('ada', 3, 'Organization') })
     await github.load('ada', ctx)
@@ -91,7 +95,7 @@ describe('universe of an account', () => {
   it('does not repeat "0 stars" when no repository has any', async () => {
     const flat = buildEntityUniverse(await load({ ...ROUTES, '/users/ada/repos': repos.map((r) => ({ ...r, stargazers_count: 0 })) }), OPTIONS)
     expect(flat.sizeless).toBe(true)
-    expect(flat.systems.map((s) => s.entity!.caption)).toEqual(['2 commits', '0 commits'])
+    expect(flat.systems.map((s) => s.entity!.caption)).toEqual(['last push Jun 1, 2026', 'last push Feb 1, 2021'])
   })
 
   it('draws one system per repository, and leaves forks out until asked', async () => {

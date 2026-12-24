@@ -51,7 +51,7 @@ export function describeMark(model: UniverseModel, mark: Mark): MarkInfo | null 
   const point = system.series[mark.index]
   if (!point) return null
   if (entity) {
-    return { title: `${GRAIN_LABEL[system.grain]}${formatDay(point.t)}`, subtitle: system.name, value: `${formatNumber(point.value ?? 0)} ${point.value === 1 ? 'commit' : 'commits'}`, system }
+    return { title: `${GRAIN_LABEL[system.grain]}${formatDay(point.t)}`, subtitle: system.name, value: `${formatNumber(point.value ?? 0)} ${entity.eventNoun[point.value === 1 ? 0 : 1]}`, system }
   }
   return {
     title: `${GRAIN_LABEL[system.grain]}${formatDay(point.t)}`,

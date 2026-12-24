@@ -50,7 +50,7 @@ export const commitsDataset = (login: string, commits: Commit[], fetchedAt: numb
     mapping: { time: 'date', measure: null, branch: 'repository', flow: 'owner' },
   })
 
-export const viewFor = (login: string, withCommits: boolean): EntityView => ({
+export const viewFor = (login: string, withCommits: boolean, isOrganization: boolean): EntityView => ({
   entities: repositoriesId(login),
   key: 'repository', label: 'repository', description: 'description', url: 'url',
   category: 'language', categoryMissing: 'No language', size: 'stars', reach: 'forks', start: 'created', end: 'last_push',
@@ -59,6 +59,7 @@ export const viewFor = (login: string, withCommits: boolean): EntityView => ({
   events: withCommits ? { dataset: commitsId(login), entity: 'own_repository', time: 'date' } : null,
   nouns: {
     entity: ['repository', 'repositories'], category: ['language', 'languages'], size: ['star', 'stars'], reach: ['fork', 'forks'],
-    event: ['commit', 'commits'], start: 'created', end: 'last push',
+    // For a person only their own commits are read, so a repository with other authors must not look idle.
+    event: isOrganization ? ['commit', 'commits'] : [`commit by ${login}`, `commits by ${login}`], start: 'created', end: 'last push',
   },
 })

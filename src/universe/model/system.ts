@@ -43,6 +43,7 @@ export interface EntityPart {
   reach: number
   reachValue: number | null
   span: { from: number; to: number } | null
+  eventNoun: [one: string, many: string]
   /** What stands under the name. */
   caption: string
   /** One of the few that keep their name in view when the scene is full. */

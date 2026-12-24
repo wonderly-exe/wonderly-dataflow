@@ -1,5 +1,5 @@
 import type { EntityDetail, Snapshot } from '../../data/sources/adapter'
-import { formatCompact } from '../../data/format'
+import { formatCompact, formatDay } from '../../data/format'
 import { DAY, grainFor, timeSeries } from '../../data/query'
 import { getColumn, type Cell, type Column, type Dataset } from '../../data/types'
 import { COLORS, type Hub, type SystemModel, type UniverseModel } from './system'
@@ -110,6 +110,10 @@ export function buildEntityUniverse(snapshot: Snapshot, options: EntityOptions, 
   const maxReach = Math.max(0, ...shown.map((r) => numberAt(reach, r) ?? 0))
   const now = snapshot.fetchedAt
 
+  const lastOf = (row: number): string => {
+    const t = numberAt(end, row)
+    return t === null ? '' : `${view.nouns.end} ${formatDay(t)}`
+  }
   const systems = shown.map((row, i): SystemModel => {
     const id = textAt(key, row) ?? String(row)
     const events = activity?.rowsOf.get(id) ?? []
@@ -144,8 +148,9 @@ export function buildEntityUniverse(snapshot: Snapshot, options: EntityOptions, 
         reach: logShare(numberAt(reach, row), maxReach),
         reachValue: numberAt(reach, row),
         span: from === null ? null : { from, to: Math.max(from, numberAt(end, row) ?? from) },
+        eventNoun: view.nouns.event,
         // Where nothing has a size, repeating "0 stars" everywhere would say nothing.
-        caption: maxSize > 0 ? short(numberAt(size, row), view.nouns.size) : activity ? short(events.length, view.nouns.event) : '',
+        caption: maxSize > 0 ? short(numberAt(size, row), view.nouns.size) : lastOf(row),
         prominent: i < PROMINENT,
       },
     }

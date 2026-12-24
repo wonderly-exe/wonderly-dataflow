@@ -130,7 +130,7 @@ export const github: WorldConnector = {
         repositoriesDataset(login, repos, fetchedAt, issues),
         ...(history ? [commitsDataset(login, commits, fetchedAt, commitIssues)] : []),
       ],
-      view: viewFor(login, history !== null),
+      view: viewFor(login, history !== null, isOrganization),
       fetchedAt,
       staleReason: answers.find((a) => a.staleReason)?.staleReason ?? null,
       notices,

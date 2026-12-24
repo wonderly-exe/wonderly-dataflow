@@ -79,7 +79,7 @@ function constellation(model: UniverseModel): Layout {
   return {
     systems: systems.map((s) => ({ ...s, center: shift(s.center), label: shift(s.label), bars: s.bars.map((b) => ({ ...b, position: shift(b.position) })) })),
     hubs: hubs.map(shift),
-    half: [Math.max(6, ((x1 - x0) / 2) * 1.08 + 2.6), Math.max(4.2, ((z1 - z0) / 2) * 0.86 + 2.6)],
+    half: [Math.max(6, ((x1 - x0) / 2) * 1.08 + 2.6), Math.max(4.2, ((z1 - z0) / 2) * 0.95 + 3.6)],
   }
 }
 

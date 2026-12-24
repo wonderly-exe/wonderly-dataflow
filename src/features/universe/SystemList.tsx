@@ -1,5 +1,5 @@
 import { Link } from 'wouter'
-import { formatCompact, formatNumber } from '../../data/format'
+import { formatCompact, formatDay, formatNumber } from '../../data/format'
 import { isEntityUniverse, useSnapshot, useStore } from '../../state/useStore'
 
 /** Which objects are drawn, in which order, and what the source could not tell. */
@@ -17,7 +17,7 @@ function EntityControls() {
         {shown < model.matching ? `${formatNumber(shown)} of ${formatNumber(model.matching)} ${nouns.entity[1]}` : `${formatNumber(shown)} ${shown === 1 ? nouns.entity[0] : nouns.entity[1]}`}.{' '}
         <Link href={`/explorer/${snapshot.view.entities}`} className="text-ink underline decoration-mute underline-offset-4 hover:decoration-ink">See every row</Link>
       </p>
-      {model.sizeless && shown > 0 && <p className="hidden md:block">None has any {nouns.size[1]} yet, so all cores have the same size. The list shows the latest {nouns.event[1]}.</p>}
+      {model.sizeless && shown > 0 && <p className="hidden md:block">None has any {nouns.size[1]} yet, so all cores have the same size. The list shows the {nouns.end}.</p>}
       {shown > 1 && (
         <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 md:flex">
           {!model.sizeless && <label className="flex items-center gap-2">
@@ -56,7 +56,7 @@ export function SystemList({ onOpen }: { onOpen: (systemId: string) => void }) {
   return (
     <>
       {entities ? <EntityControls /> : rows > 0 && <p className="mb-1 hidden px-2 text-sm text-mute md:block">{formatNumber(rows)} rows</p>}
-      <ul className="flex min-h-0 gap-1 overflow-x-auto md:grid md:content-start md:gap-0 md:overflow-x-hidden md:overflow-y-auto">
+      <ul className="flex min-h-0 gap-1 overflow-x-auto md:grid md:grid-cols-[minmax(0,1fr)] md:content-start md:gap-0 md:overflow-x-hidden md:overflow-y-auto">
         {systems.map((s, i) => (
           <li key={s.id} className="shrink-0">
             <button
@@ -74,8 +74,8 @@ export function SystemList({ onOpen }: { onOpen: (systemId: string) => void }) {
                 style={s.dataset ? { background: s.color } : { border: `1.5px dashed ${s.color}` }}
                 aria-hidden
               />
-              <span className="max-w-44 truncate font-medium">{s.name}</span>
-              <span className="ml-auto hidden text-mute md:inline">{entities && model.sizeless ? s.entity!.events.length : s.total === null ? 'no source' : formatCompact(s.total)}</span>
+              <span className="max-w-44 truncate font-medium md:max-w-none md:min-w-0 md:flex-1">{s.name}</span>
+              <span className="ml-auto hidden whitespace-nowrap text-mute md:inline">{entities && model.sizeless ? (s.entity!.span ? formatDay(s.entity!.span.to) : '') : s.total === null ? 'no source' : formatCompact(s.total)}</span>
             </button>
           </li>
         ))}
