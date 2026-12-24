@@ -18,6 +18,7 @@ interface NodeProps {
   dimmed: boolean
   active: boolean
   shape: 'sphere' | 'octahedron'
+  rank?: number | undefined
   side: 'left' | 'right' | 'above' | 'below'
   /** Hidden in the table, and in the timeline when it has no place there. */
   inTimeline: boolean
@@ -26,7 +27,7 @@ interface NodeProps {
 }
 
 function CategoryNode(props: NodeProps) {
-  const { places, radius, color, label, detail, labelled, dimmed, active, shape, side, inTimeline, onHover, onSelect } = props
+  const { places, radius, color, label, detail, labelled, dimmed, active, rank, shape, side, inTimeline, onHover, onSelect } = props
   const group = useRef<Group>(null)
   const material = useRef<MeshBasicMaterial>(null)
   useFrame(() => {
@@ -58,7 +59,7 @@ function CategoryNode(props: NodeProps) {
       >
         <sphereGeometry args={[Math.max(1.4, 0.34 / radius), 8, 6]} />
       </mesh>
-      <Label className={`mark-label side-${side} ${labelled || active ? '' : 'is-hidden'} ${dimmed ? 'is-dim' : ''}`} title={label} detail={detail} />
+      <Label className={`mark-label side-${side} ${labelled || active ? '' : 'is-hidden'} ${dimmed ? 'is-dim' : ''}`} title={label} detail={detail} rank={rank} />
     </group>
   )
 }
@@ -131,6 +132,7 @@ export function Satellites({ model, layouts, layout, focus, hover, selection, la
         <CategoryNode
           key={h.label}
           {...h}
+          rank={model.kind === 'entities' ? h.mark.index : undefined}
           shape="octahedron"
           side={layout !== 'constellation' ? 'left' : model.kind === 'entities' ? 'above' : 'below'}
           inTimeline={model.kind === 'entities'}

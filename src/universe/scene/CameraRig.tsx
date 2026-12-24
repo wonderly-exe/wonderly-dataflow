@@ -30,6 +30,8 @@ const POSES: Record<LayoutName, Pose> = {
   flow: { direction: [0.04, 0.07, 1], target: [0, -1.4, 0], half: [21, 13.4] },
 }
 
+/** Small objects gather in a round cluster, which fills a wide screen better from a little higher. */
+const CLUSTER: Pose['direction'] = [0.1, 0.9, 1]
 const TALL: Pose = { direction: [0.1, 1.9, 1], target: [0, 0, 0.5], half: [15.5, 17] }
 
 interface CameraRigProps {
@@ -86,7 +88,8 @@ export function CameraRig({ layout, layouts, focus, framing, interactive, drift,
     const tan = Math.tan(MathUtils.degToRad(camera.fov / 2))
     const room = 1 - Math.min(0.75, Math.abs(framing.x) * 2)
     const distance = Math.max(halfHeight / tan, halfWidth / (tan * aspect * room)) / framing.zoom
-    const position = new Vector3(...pose.direction).normalize().multiplyScalar(distance).add(target)
+    const direction = own && layout === 'constellation' && !tall ? CLUSTER : pose.direction
+    const position = new Vector3(...direction).normalize().multiplyScalar(distance).add(target)
     const height = 2 * tan * distance
     const animate = !first.current
     first.current = false

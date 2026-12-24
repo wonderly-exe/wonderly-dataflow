@@ -1,4 +1,5 @@
 import type { EntityDetail, Snapshot } from '../../data/sources/adapter'
+import { formatCompact } from '../../data/format'
 import { DAY, grainFor, timeSeries } from '../../data/query'
 import { getColumn, type Cell, type Column, type Dataset } from '../../data/types'
 import { COLORS, type Hub, type SystemModel, type UniverseModel } from './system'
@@ -6,7 +7,7 @@ import { COLORS, type Hub, type SystemModel, type UniverseModel } from './system
 /** Enough to explore, and still light and readable. The rest stays in the Explorer, and the scene says so. */
 export const MAX_ENTITIES = 36
 const MAX_HUBS = 8
-const PROMINENT = 12
+const PROMINENT = 18
 const MAX_BUCKETS = 60
 const OTHER_COLOR = '#6f7da3'
 
@@ -20,6 +21,8 @@ export interface EntityUniverse extends UniverseModel {
   /** Objects that match the options, of which the scene shows the first `systems.length`. */
   matching: number
   secondaryCount: number
+  /** Every size is zero, so the cores cannot tell the objects apart. */
+  sizeless: boolean
 }
 
 const textAt = (column: Column | undefined, row: number): string | null => {
@@ -30,6 +33,8 @@ const numberAt = (column: Column | undefined, row: number): number | null => {
   const cell = column?.values[row]
   return typeof cell === 'number' ? cell : null
 }
+
+const short = (value: number | null, [one, many]: [string, string]): string => (value === null ? 'No data' : `${formatCompact(value)} ${value === 1 ? one : many}`)
 
 /** Stars and forks span many orders of magnitude, so both sizes follow a logarithm. */
 const logShare = (value: number | null, max: number): number => (value === null || max <= 0 ? 0 : Math.log1p(Math.max(0, value)) / Math.log1p(max))
@@ -71,7 +76,7 @@ function readActivity(snapshot: Snapshot, datasets: Map<string, Dataset>): Activ
 export function buildEntityUniverse(snapshot: Snapshot, options: EntityOptions, details: ReadonlyMap<string, EntityDetail> = new Map()): EntityUniverse {
   const { view } = snapshot
   const datasets = new Map(snapshot.datasets.map((d) => [d.id, d]))
-  const empty = { key: snapshot.id, kind: 'entities' as const, hubNoun: view.nouns.category[0], systems: [], hubs: [], domain: null, matching: 0, secondaryCount: 0 }
+  const empty = { key: snapshot.id, kind: 'entities' as const, hubNoun: view.nouns.category[0], systems: [], hubs: [], domain: null, matching: 0, secondaryCount: 0, sizeless: false }
   const table = datasets.get(view.entities)
   if (!table || table.rowCount === 0) return empty
   const column = (key: string): Column | undefined => getColumn(table, key)
@@ -139,6 +144,8 @@ export function buildEntityUniverse(snapshot: Snapshot, options: EntityOptions, 
         reach: logShare(numberAt(reach, row), maxReach),
         reachValue: numberAt(reach, row),
         span: from === null ? null : { from, to: Math.max(from, numberAt(end, row) ?? from) },
+        // Where nothing has a size, repeating "0 stars" everywhere would say nothing.
+        caption: maxSize > 0 ? short(numberAt(size, row), view.nouns.size) : activity ? short(events.length, view.nouns.event) : '',
         prominent: i < PROMINENT,
       },
     }
@@ -155,6 +162,7 @@ export function buildEntityUniverse(snapshot: Snapshot, options: EntityOptions, 
     hubs,
     domain: Number.isFinite(first) ? { from: first, to: Math.max(now, first + DAY) } : null,
     matching: pool.length,
+    sizeless: maxSize === 0,
     secondaryCount: all.length - primary.length,
   }
 }

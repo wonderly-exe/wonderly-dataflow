@@ -163,7 +163,8 @@ export function SystemNode({ index, system, layouts, dimmed, active, labelled, b
         <Label
           className={`${beside ? 'mark-label side-right' : 'node-label'} ${labelled ? '' : 'is-hidden'} ${dimmed ? 'is-dim' : ''}`}
           title={system.name}
-          detail={totalText(system)}
+          detail={system.entity?.caption ?? totalText(system)}
+          rank={small && !beside ? (active ? -1 : 10 + index) : undefined}
         />
       </group>
     </>

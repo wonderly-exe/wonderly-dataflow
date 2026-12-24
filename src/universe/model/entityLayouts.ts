@@ -7,14 +7,14 @@ interface Disc {
   r: number
 }
 
-/** Puts each disc at the free place nearest to the middle, walking outward along a spiral. */
-export function pack(radii: number[], gap: number, reserved = 0): Disc[] {
+/** Puts each disc at the free place nearest to the middle, walking outward along a spiral. `stretch` widens it, because screens are wide. */
+export function pack(radii: number[], gap: number, reserved = 0, stretch = 1): Disc[] {
   const placed: Disc[] = reserved > 0 ? [{ x: 0, z: 0, r: reserved }] : []
   const discs = radii.map((r, i): Disc => {
     for (let step = 0; ; step++) {
       const distance = 0.24 * Math.sqrt(step) * Math.max(1, r)
       const angle = step * GOLDEN_ANGLE + i
-      const x = Math.cos(angle) * distance
+      const x = Math.cos(angle) * distance * stretch
       const z = Math.sin(angle) * distance
       if (placed.every((p) => Math.hypot(p.x - x, p.z - z) >= p.r + r + gap)) {
         const disc = { x, z, r }
@@ -57,7 +57,7 @@ function constellation(model: UniverseModel): Layout {
     const discs = pack(list.map(ringOf), 0.75, 0.75)
     return { list, discs, radius: Math.max(1.4, ...discs.map((d) => Math.hypot(d.x, d.z) + d.r)) }
   })
-  const centers = pack(clusters.map((c) => c.radius), 1.5)
+  const centers = pack(clusters.map((c) => c.radius), 1.2, 0, 1.5)
   const systems: SystemPlacement[] = []
   const hubs: Vec3[] = []
   clusters.forEach(({ list, discs }, h) => {
@@ -79,7 +79,7 @@ function constellation(model: UniverseModel): Layout {
   return {
     systems: systems.map((s) => ({ ...s, center: shift(s.center), label: shift(s.label), bars: s.bars.map((b) => ({ ...b, position: shift(b.position) })) })),
     hubs: hubs.map(shift),
-    half: [Math.max(6, (x1 - x0) / 2 + 2.2), Math.max(4.2, ((z1 - z0) / 2) * 0.62 + 2.6)],
+    half: [Math.max(6, ((x1 - x0) / 2) * 1.08 + 2.6), Math.max(4.2, ((z1 - z0) / 2) * 0.86 + 2.6)],
   }
 }
 

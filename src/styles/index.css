@@ -202,7 +202,8 @@
   .is-dim {
     opacity: 0.25;
   }
-  .is-hidden {
+  .is-hidden,
+  .is-crowded > * {
     opacity: 0;
   }
 }

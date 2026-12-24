@@ -17,15 +17,16 @@ function EntityControls() {
         {shown < model.matching ? `${formatNumber(shown)} of ${formatNumber(model.matching)} ${nouns.entity[1]}` : `${formatNumber(shown)} ${shown === 1 ? nouns.entity[0] : nouns.entity[1]}`}.{' '}
         <Link href={`/explorer/${snapshot.view.entities}`} className="text-ink underline decoration-mute underline-offset-4 hover:decoration-ink">See every row</Link>
       </p>
+      {model.sizeless && shown > 0 && <p className="hidden md:block">None has any {nouns.size[1]} yet, so all cores have the same size. The list shows the latest {nouns.event[1]}.</p>}
       {shown > 1 && (
         <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 md:flex">
-          <label className="flex items-center gap-2">
+          {!model.sizeless && <label className="flex items-center gap-2">
             First
             <select id="entity-order" className="field min-h-9" value={options.order} onChange={(e) => setOptions({ order: e.target.value === 'recent' ? 'recent' : 'size' })}>
               <option value="size">most {nouns.size[1]}</option>
               <option value="recent">newest {nouns.end}</option>
             </select>
-          </label>
+          </label>}
           {model.secondaryCount > 0 && (
             <label className="flex min-h-9 items-center gap-2" title={`Include ${secondary.label}`}>
               <input id="entity-secondary" type="checkbox" className="size-4 accent-[#58cdf5]" checked={options.includeSecondary} onChange={(e) => setOptions({ includeSecondary: e.target.checked })} />
@@ -74,7 +75,7 @@ export function SystemList({ onOpen }: { onOpen: (systemId: string) => void }) {
                 aria-hidden
               />
               <span className="max-w-44 truncate font-medium">{s.name}</span>
-              <span className="ml-auto hidden text-mute md:inline">{s.total === null ? 'no source' : formatCompact(s.total)}</span>
+              <span className="ml-auto hidden text-mute md:inline">{entities && model.sizeless ? s.entity!.events.length : s.total === null ? 'no source' : formatCompact(s.total)}</span>
             </button>
           </li>
         ))}

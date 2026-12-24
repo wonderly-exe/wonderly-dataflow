@@ -88,6 +88,12 @@ describe('GitHub account', () => {
 })
 
 describe('universe of an account', () => {
+  it('does not repeat "0 stars" when no repository has any', async () => {
+    const flat = buildEntityUniverse(await load({ ...ROUTES, '/users/ada/repos': repos.map((r) => ({ ...r, stargazers_count: 0 })) }), OPTIONS)
+    expect(flat.sizeless).toBe(true)
+    expect(flat.systems.map((s) => s.entity!.caption)).toEqual(['2 commits', '0 commits'])
+  })
+
   it('draws one system per repository, and leaves forks out until asked', async () => {
     const snapshot = await load()
     const universe = buildEntityUniverse(snapshot, OPTIONS)

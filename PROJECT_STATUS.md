@@ -22,6 +22,13 @@ Milestone 1, the interactive 3D foundation, is below it and still in place.
 - Accounts, cloud storage and sync. Imports live in one browser.
 - Saved views and dashboards, chart export, joining datasets.
 
+## Checked against the real services
+
+On the owner's laptop, without a token: two GitHub accounts matched the API (repository counts, stars, forks, main
+language), the earthquake feed matched its own count, and Wikipedia and a REST address loaded. High quality no longer
+turns black when a project opens. With a large account the Constellation runs at about 56 frames a second at Balanced
+and about 30 at High (Intel UHD 620, 1920x1080, on battery).
+
 ## Technical decisions
 
 | Decision | Reason |
@@ -40,6 +47,7 @@ Milestone 1, the interactive 3D foundation, is below it and still in place.
 
 ## Known limits
 
+- Names that would cover a more important one are hidden in the scene of an account. Point at an object, or use the list.
 - GitHub finds commits on default branches only. At most 500 repositories and 300 commits are read.
 - An address that does not allow web pages (CORS) looks the same to a browser as a lost connection.
 - For own data, bar heights are scaled within each project, so compare shapes and not heights.

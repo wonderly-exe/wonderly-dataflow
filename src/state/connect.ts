@@ -72,6 +72,9 @@ export async function connectDataset(connector: string, input: unknown, replace?
   await run(connector, replace ? 0 : FRESH, async (context) => {
     const dataset = await DATASET_CONNECTORS[connector]!.load(input as never, context)
     if (context.signal?.aborted) return
+    // The same address again is a refresh of the same data, not a second copy of it.
+    const same = JSON.stringify(dataset.source.request)
+    replace ??= useStore.getState().datasets.find((d) => d.source.request && JSON.stringify(d.source.request) === same)
     // The mapping a person chose survives a refresh while its columns still exist.
     const keys = new Set(dataset.columns.map((c) => c.key))
     const kept = replace && Object.values(replace.mapping).every((key) => key === null || keys.has(key))

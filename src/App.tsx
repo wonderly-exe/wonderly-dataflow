@@ -90,7 +90,7 @@ function Shell() {
       framing: {
         // Leaves room for the list on the left, and for the panel on the right once something is selected.
         x: !wide ? 0 : close ? -0.01 : entities ? (perspective === 'timeline' ? 0.15 : 0.11) : perspective !== 'constellation' ? 0.08 : 0,
-        y: wide ? 0.035 : close ? 0.16 : entities ? -0.08 : 0.03,
+        y: wide ? (entities && !close ? 0 : 0.035) : close ? 0.16 : entities ? -0.08 : 0.03,
         zoom: perspective === 'constellation' ? 0.94 : 1,
       },
       interactive: true,

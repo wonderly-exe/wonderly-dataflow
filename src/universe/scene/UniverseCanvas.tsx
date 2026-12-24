@@ -14,6 +14,7 @@ import { Streams } from './Streams'
 import { SystemNode } from './SystemNode'
 import { TimeAxis } from './TimeAxis'
 import { createBackdrop } from './backdrop'
+import { LabelRules } from './Label'
 import { morph } from './morph'
 
 const Effects = lazy(() => import('./Effects'))
@@ -79,8 +80,7 @@ export function UniverseCanvas(props: UniverseCanvasProps) {
     const { entity } = model.systems[i]!
     if (focus === i || layout === 'flow') return true
     if (hover?.kind === 'hub') return entity!.hub === hover.index
-    // A phone has room for the first few names only.
-    return focus < 0 && (labels === 'all' ? entity!.prominent : i < 4)
+    return focus < 0 && entity!.prominent
   }
 
   return (
@@ -107,6 +107,7 @@ export function UniverseCanvas(props: UniverseCanvasProps) {
       <Streams model={model} layouts={layouts} layout="constellation" focus={focus} hover={hover} still={still} />
       <Streams model={model} layouts={layouts} layout="flow" focus={focus} hover={hover} still={still} />
       <TimeAxis model={model} layouts={layouts} labelled={labels === 'all' && layout === 'timeline'} />
+      {entities && <LabelRules />}
       {entities && <Spans model={model} layouts={layouts} focus={focus} />}
       {model.systems.map((system, i) => (
         <SystemNode
