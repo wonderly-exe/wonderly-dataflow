@@ -1,10 +1,11 @@
-import { Trash2 } from 'lucide-react'
+import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useLocation } from 'wouter'
-import { formatCompact, formatNumber } from '../../data/format'
+import { formatCompact, formatMoment, formatNumber } from '../../data/format'
 import { selectRows, type Filter } from '../../data/query'
 import type { Dataset } from '../../data/types'
-import { useStore } from '../../state/useStore'
+import { connectDataset } from '../../state/connect'
+import { useAllDatasets, useStore } from '../../state/useStore'
 import { DemoTag } from '../../ui/DemoTag'
 import { DropZone } from '../../ui/DropZone'
 import { Segmented } from '../../ui/Segmented'
@@ -16,6 +17,9 @@ import { MappingPanel } from './MappingPanel'
 
 function DatasetView({ dataset }: { dataset: Dataset }) {
   const removeDataset = useStore((s) => s.removeDataset)
+  const connecting = useStore((s) => s.connecting !== null)
+  const failure = useStore((s) => s.failure)
+  const { request } = dataset.source
   const [, navigate] = useLocation()
   const [view, setView] = useState<'table' | 'chart'>('table')
   const [search, setSearch] = useState('')
@@ -35,9 +39,14 @@ function DatasetView({ dataset }: { dataset: Dataset }) {
           <h1 className="display text-[clamp(1.6rem,2.6vw,2.1rem)] break-words">{dataset.name}</h1>
           <DemoTag origin={dataset.origin} />
           <p className="text-sm text-mute" role="status">
-            {rows.length === dataset.rowCount ? `${formatNumber(rows.length)} rows` : `${formatNumber(rows.length)} of ${formatNumber(dataset.rowCount)} rows`}, {dataset.columns.length} columns, {dataset.source.label}
+            {rows.length === dataset.rowCount ? `${formatNumber(rows.length)} rows` : `${formatNumber(rows.length)} of ${formatNumber(dataset.rowCount)} rows`}, {dataset.columns.length} columns, {dataset.source.label}{request && `, read ${formatMoment(Date.parse(dataset.source.importedAt))}`}
           </p>
           <div className="ml-auto flex items-center gap-2">
+            {dataset.origin === 'import' && request && (
+              <button type="button" className="btn px-3" disabled={connecting} onClick={() => void connectDataset(request.connector, request.input, dataset)}>
+                <RefreshCw className={`size-4 ${connecting ? 'animate-spin' : ''}`} aria-hidden /> Refresh
+              </button>
+            )}
             {dataset.origin === 'import' && (confirming ? (
               <>
                 <span className="text-sm">Delete from this browser?</span>
@@ -50,6 +59,7 @@ function DatasetView({ dataset }: { dataset: Dataset }) {
             <Segmented label="View" value={view} onChange={setView} options={[{ value: 'table', label: 'Table' }, { value: 'chart', label: 'Chart' }]} />
           </div>
         </header>
+        {request && failure?.connector === request.connector && <p role="alert" className="text-sm text-alert">{failure.message}</p>}
         <FilterBar
           dataset={dataset} search={search} onSearch={setSearch} filters={filters} onFilters={setFilters}
           excludeDuplicates={excludeDuplicates} onExcludeDuplicates={setExcludeDuplicates}
@@ -59,7 +69,7 @@ function DatasetView({ dataset }: { dataset: Dataset }) {
         </div>
       </div>
       <aside className="space-y-4 xl:overflow-y-auto">
-        <MappingPanel dataset={dataset} />
+        {dataset.origin !== 'live' && <MappingPanel dataset={dataset} />}
         <ImportReport report={dataset.report} />
       </aside>
     </div>
@@ -67,20 +77,20 @@ function DatasetView({ dataset }: { dataset: Dataset }) {
 }
 
 export function Explorer({ datasetId }: { datasetId: string | undefined }) {
-  const datasets = useStore((s) => s.datasets)
+  const datasets = useAllDatasets()
+  const set = useStore((s) => s.set)
   const storageWarning = useStore((s) => s.storageWarning)
   const [, navigate] = useLocation()
-  const imported = datasets.filter((d) => d.origin === 'import')
-  const current = datasets.find((d) => d.id === datasetId) ?? (datasetId ? undefined : (imported.at(-1) ?? datasets[0]))
-  const ordered = [...imported.toReversed(), ...datasets.filter((d) => d.origin === 'demo')]
+  const current = datasetId ? datasets.find((d) => d.id === datasetId) : datasets[0]
   return (
     <div className="pointer-events-auto h-full overflow-y-auto bg-space px-4 pt-20 pb-6 sm:px-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6 xl:overflow-hidden">
       <aside className="mb-6 lg:mb-0 xl:overflow-y-auto">
         <DropZone compact onDone={(id) => navigate(`/explorer/${id}`)} />
+        <button type="button" className="btn mt-2 w-full" onClick={() => set({ connectOpen: 'github' })}><Plus className="size-4" aria-hidden /> Connect a source</button>
         {storageWarning && <p role="alert" className="mt-2 text-sm text-amber">{storageWarning}</p>}
         <nav aria-label="Datasets" className="mt-4">
           <ul className="flex gap-1 overflow-x-auto lg:block">
-            {ordered.map((d) => (
+            {datasets.map((d) => (
               <li key={d.id} className="shrink-0">
                 <Link
                   href={`/explorer/${d.id}`}

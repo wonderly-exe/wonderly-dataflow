@@ -1,3 +1,4 @@
+import { formatCompact } from '../../data/format'
 import { findAnomalies } from '../../data/insights'
 import { grainFor, groupBy, selectRows, timeExtent, timeSeries, total, type Grain, type SeriesPoint } from '../../data/query'
 import { getColumn, type Dataset, type Origin, type Project } from '../../data/types'
@@ -27,6 +28,23 @@ export interface SystemModel {
   peak: number
   branches: Category[]
   flows: Category[]
+  /** Set when this system is one row of a dataset, and not a whole dataset. */
+  entity?: EntityPart
+}
+
+/** What a system needs beyond the usual when it stands for a single object. */
+export interface EntityPart {
+  row: number
+  /** Rows of the events dataset that belong to it. */
+  events: number[]
+  hub: number
+  /** Core and ring, each from 0 to 1 among the objects of this source. */
+  size: number
+  reach: number
+  reachValue: number | null
+  span: { from: number; to: number } | null
+  /** One of the few that keep their name in view when the scene is full. */
+  prominent: boolean
 }
 
 export const MISSING_LABEL = '(missing)'
@@ -37,7 +55,7 @@ const MAX_CATEGORIES = 7
  * Hue alone cannot separate four blues for every reader, so these also step in lightness, and every
  * system carries its name. Color groups marks. It never identifies a project by itself.
  */
-const COLORS = ['#58cdf5', '#4c74ff', '#a78bff', '#cfe0ff', '#38a3c7', '#7d6bf0', '#8fb4ff', '#b9a6ff']
+export const COLORS = ['#58cdf5', '#4c74ff', '#a78bff', '#cfe0ff', '#38a3c7', '#7d6bf0', '#8fb4ff', '#b9a6ff']
 const UNKNOWN_COLOR = '#7683a6'
 
 function categories(dataset: Dataset, rows: number[], by: string | null, measure: string | null): Category[] {
@@ -86,9 +104,16 @@ export function buildSystem(project: Project, dataset: Dataset | null, index: nu
 export interface Hub {
   key: string
   value: number
+  detail?: string
+  color?: string
 }
 
 export interface UniverseModel {
+  /** Changes when the scene shows another source, and stays when the same source gains detail. */
+  key: string
+  /** In `projects` a system is a dataset. In `entities` a system is one row of a dataset. */
+  kind: 'projects' | 'entities'
+  hubNoun: string
   systems: SystemModel[]
   hubs: Hub[]
   /** Time domain shared by every system, for the timeline. */
@@ -97,7 +122,7 @@ export interface UniverseModel {
 
 const MAX_HUBS = 9
 
-export function buildUniverse(projects: Project[], datasets: Dataset[]): UniverseModel {
+export function buildUniverse(projects: Project[], datasets: Dataset[], key = 'projects'): UniverseModel {
   const byId = new Map(datasets.map((d) => [d.id, d]))
   let connected = 0
   const systems = projects.map((p) => {
@@ -117,5 +142,11 @@ export function buildUniverse(projects: Project[], datasets: Dataset[]): Univers
     }
   }
   const hubs = [...hubTotals].map(([key, value]) => ({ key, value })).sort((a, b) => b.value - a.value).slice(0, MAX_HUBS)
-  return { systems, hubs, domain: from <= to ? { from, to } : null }
+  return { key, kind: 'projects', hubNoun: 'Source', systems, hubs, domain: from <= to ? { from, to } : null }
+}
+
+/** The total with its unit, in the short form that labels use. */
+export function totalText(system: SystemModel): string {
+  if (system.total === null) return system.dataset ? 'No data' : 'No data source'
+  return `${formatCompact(system.total)} ${system.entity && system.total === 1 ? system.measureName.replace(/s$/, '') : system.measureName}`
 }

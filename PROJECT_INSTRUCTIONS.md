@@ -18,6 +18,7 @@ For every person and every AI session that works on this repository. Read
 - `null` means missing. Never coalesce a missing value to `0`.
 - Do not add up things that cannot be added. Daily unique visitors do not sum to unique visitors.
 - Demo data lives only in `src/demo` and always has `origin: 'demo'`. The interface labels it.
+- Data read live from a service has `origin: 'live'`. What could not be read becomes a notice, never a zero.
 - An import that changes, assumes or rejects anything must add an issue to its report.
 
 **Security**
@@ -32,6 +33,8 @@ For every person and every AI session that works on this repository. Read
 ## Architecture
 
 - `src/data` imports nothing from React, Three.js or the DOM.
+- Connectors live in `src/data/sources` and reach the network only through the `http` they are given.
+- The scene never knows a service. A connector describes its data in an `EntityView`, and the universe reads that.
 - `src/universe/model` is pure and tested. `src/universe/scene` only draws.
 - Features do not import each other. Shared pieces go to `src/ui` or `src/state`.
 - Keep a file to one responsibility. Around 250 lines is a signal to split.

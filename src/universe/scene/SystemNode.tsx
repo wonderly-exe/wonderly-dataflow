@@ -1,11 +1,10 @@
 import { Billboard } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { AdditiveBlending, Color, ShaderMaterial, type Group, type Mesh } from 'three'
-import { formatCompact } from '../../data/format'
 import type { Mark } from '../../state/useStore'
 import { LAYOUTS } from '../model/layouts'
-import type { SystemModel } from '../model/system'
+import { totalText, type SystemModel } from '../model/system'
 import { blendNumber, placeAt, placesOf, type Layouts } from './blend'
 import { Label } from './Label'
 import { morph } from './morph'
@@ -26,7 +25,8 @@ const coreFragment = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   void main() {
-    float facing = max(dot(vNormal, vView), 0.0);
+    // Interpolation can pass 1 by a hair. The power of a negative number is NaN, and bloom spreads one NaN over the whole picture.
+    float facing = clamp(dot(vNormal, vView), 0.0, 1.0);
     vec3 heart = mix(uColor, vec3(1.0), 0.35 + 0.65 * pow(facing, 3.0)) * (0.35 + 0.8 * pow(facing, 1.6));
     vec3 rim = uColor * pow(1.0 - facing, 1.5) * 1.1;
     gl_FragColor = vec4((heart + rim) * uLight, 1.0);
@@ -60,19 +60,23 @@ interface SystemNodeProps {
   dimmed: boolean
   active: boolean
   labelled: boolean
+  /** One line beside the core, for layouts that list the systems. */
+  beside: boolean
   onHover: (mark: Mark | null) => void
   onOpen: () => void
 }
 
 /** The core of one project: its light, its ring line and its name. */
-export function SystemNode({ index, system, layouts, dimmed, active, labelled, onHover, onOpen }: SystemNodeProps) {
+export function SystemNode({ index, system, layouts, dimmed, active, labelled, beside, onHover, onOpen }: SystemNodeProps) {
   const group = useRef<Group>(null)
   const core = useRef<Mesh>(null)
   const halo = useRef<Group>(null)
   const ring = useRef<Mesh>(null)
+  const hit = useRef<Mesh>(null)
   const label = useRef<Group>(null)
   const seen = useRef('')
   const connected = system.dataset !== null
+  const small = system.entity !== undefined
 
   const places = useMemo(
     () => ({
@@ -83,6 +87,7 @@ export function SystemNode({ index, system, layouts, dimmed, active, labelled, o
     }),
     [layouts, index],
   )
+  useEffect(() => void (seen.current = ''), [places])
   const materials = useMemo(() => {
     const uniforms = { uColor: { value: new Color(system.color) }, uLight: { value: 1 } }
     return {
@@ -105,8 +110,12 @@ export function SystemNode({ index, system, layouts, dimmed, active, labelled, o
     placeAt(label.current, places.label)
     const radius = Math.max(0.001, blendNumber(places.core))
     core.current?.scale.setScalar(radius)
-    halo.current?.scale.setScalar(radius * 11)
-    ring.current?.scale.setScalar(Math.max(0.001, blendNumber(places.ring)))
+    // Objects stand close together in a list, where full halos would melt into one bar.
+    halo.current?.scale.setScalar(radius * (small ? 9 - 5 * morph.weight('flow') : 11))
+    const reach = blendNumber(places.ring)
+    ring.current?.scale.setScalar(Math.max(0.001, reach))
+    // A small core is hard to point at, so its whole ring answers.
+    if (small) hit.current?.scale.setScalar(Math.max(0.42, reach))
     group.current.visible = morph.weight('table') < 0.98
   })
 
@@ -146,15 +155,15 @@ export function SystemNode({ index, system, layouts, dimmed, active, labelled, o
           {connected ? <ringGeometry args={[0.994, 1.006, 128]} /> : <DashedRing />}
           <meshBasicMaterial color={system.color} transparent opacity={dimmed ? 0.06 : connected ? 0.28 : 0.5} depthWrite={false} side={2} />
         </mesh>
-        <mesh {...handlers} layers={1}>
+        <mesh ref={hit} {...handlers} layers={1}>
           <sphereGeometry args={[1.05, 12, 8]} />
         </mesh>
       </group>
       <group ref={label}>
         <Label
-          className={`node-label ${labelled ? '' : 'is-hidden'} ${dimmed ? 'is-dim' : ''}`}
+          className={`${beside ? 'mark-label side-right' : 'node-label'} ${labelled ? '' : 'is-hidden'} ${dimmed ? 'is-dim' : ''}`}
           title={system.name}
-          detail={system.total === null ? 'No data source' : `${formatCompact(system.total)} ${system.measureName}`}
+          detail={totalText(system)}
         />
       </group>
     </>

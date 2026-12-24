@@ -2,7 +2,7 @@ import { ImportError, MAX_BYTES, buildDataset } from '../parse/build'
 import { parseCsv } from '../parse/csv'
 import { parseJson } from '../parse/json'
 import type { Dataset } from '../types'
-import type { SourceAdapter } from './adapter'
+import type { SourceInfo } from './adapter'
 
 export interface FileInput {
   name: string
@@ -45,7 +45,13 @@ function runInWorker(input: FileInput): Promise<Dataset> {
   })
 }
 
-export const fileSource: SourceAdapter<File> = {
+interface FileSource {
+  info: SourceInfo
+  load(file: File, onProgress?: (stage: string) => void): Promise<Dataset>
+}
+
+/** Files need no network, so this is the one source that is not a connector. */
+export const fileSource: FileSource = {
   info: {
     id: 'file',
     name: 'CSV and JSON files',

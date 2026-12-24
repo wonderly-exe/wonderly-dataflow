@@ -31,13 +31,16 @@ export interface ImportReport {
   duplicateRows: number[]
 }
 
-export type Origin = 'demo' | 'import'
+/** `live` data came from an outside service in this visit or from its saved copy. */
+export type Origin = 'demo' | 'import' | 'live'
 
 export interface DatasetSource {
-  kind: 'demo' | 'csv' | 'json'
+  kind: 'demo' | 'csv' | 'json' | 'rest' | 'public' | 'github'
   label: string
   importedAt: string
   bytes?: number
+  /** Where to read it again. Present on datasets that came from an address. */
+  request?: { connector: string; input: unknown }
 }
 
 /** Which column plays which part when a dataset becomes a system in the universe. */

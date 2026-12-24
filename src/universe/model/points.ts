@@ -1,7 +1,7 @@
 import { truncate } from '../../data/query'
 import { getColumn } from '../../data/types'
 import { LANE_DEPTH, laneRadius, ringAngle, seeded, timelineRowZ, timelineX, type Layout, type LayoutName } from './layouts'
-import { MISSING_LABEL, OTHER_LABEL, type UniverseModel } from './system'
+import { MISSING_LABEL, OTHER_LABEL, type SystemModel, type UniverseModel } from './system'
 
 /** Enough for depth, and still light for integrated graphics. */
 export const MAX_POINTS = 60_000
@@ -30,9 +30,10 @@ const rgb = (hex: string): [number, number, number] => {
 
 /** One point per row, with its place in every layout. The GPU blends between them. */
 export function buildPoints(model: UniverseModel, layouts: Record<LayoutName, Layout>): PointBuffers {
-  const rows = model.systems.reduce((a, s) => a + (s.dataset?.rowCount ?? 0), 0)
+  const sizeOf = (s: SystemModel): number => s.entity?.events.length ?? s.dataset?.rowCount ?? 0
+  const rows = model.systems.reduce((a, s) => a + sizeOf(s), 0)
   const stride = Math.max(1, Math.ceil(rows / MAX_POINTS))
-  const count = model.systems.reduce((a, s) => a + Math.ceil((s.dataset?.rowCount ?? 0) / stride), 0)
+  const count = model.systems.reduce((a, s) => a + Math.ceil(sizeOf(s) / stride), 0)
   const make = (size: number): Float32Array => new Float32Array(count * size)
   const out: PointBuffers = {
     count, rows, table: make(3), constellation: make(3), timeline: make(3),
@@ -47,8 +48,9 @@ export function buildPoints(model: UniverseModel, layouts: Record<LayoutName, La
 
   let p = 0
   model.systems.forEach((system, s) => {
-    const { dataset } = system
-    if (!dataset) return
+    const { dataset, entity } = system
+    const size = sizeOf(system)
+    if (!dataset || size === 0) return
     const { mapping } = dataset
     const time = getColumn(dataset, mapping.time)
     const measure = getColumn(dataset, mapping.measure)
@@ -59,11 +61,13 @@ export function buildPoints(model: UniverseModel, layouts: Record<LayoutName, La
     const largest = measure ? measure.values.reduce<number>((m, v) => (typeof v === 'number' && v > m ? v : m), 0) : 1
     const place = layouts.constellation.systems[s]!
     const flowPlace = layouts.flow.systems[s]!
+    const linePlace = layouts.timeline.systems[s]!
     const rowZ = timelineRowZ(s, model.systems.length)
     const color = rgb(system.color)
     const lanes = Math.max(1, system.branches.length)
 
-    for (let r = 0; r < dataset.rowCount; r += stride) {
+    for (let n = 0; n < size; n += stride) {
+      const r = entity ? entity.events[n]! : n
       const i3 = p * 3
       const rawTime = time?.values[r]
       const bucket = typeof rawTime === 'number' ? truncate(rawTime, system.grain) : null
@@ -71,7 +75,7 @@ export function buildPoints(model: UniverseModel, layouts: Record<LayoutName, La
       const branchKey = branch ? String(branch.values[r] ?? MISSING_LABEL) : ''
       const b = branchIndex.get(branchKey) ?? branchIndex.get(OTHER_LABEL) ?? 0
       const raw = measure?.values[r]
-      const weight = measure ? (typeof raw === 'number' && largest > 0 ? Math.max(0, raw) / largest : 0) : 0.4
+      const weight = measure ? (typeof raw === 'number' && largest > 0 ? Math.max(0, raw) / largest : 0) : entity ? 0.8 : 0.4
 
       // Table: a flat sheet, in file order.
       out.table.set([((p % gridColumns) - gridColumns / 2) * pitch, 0, (Math.floor(p / gridColumns) - gridRows / 2) * pitch], i3)
@@ -85,14 +89,16 @@ export function buildPoints(model: UniverseModel, layouts: Record<LayoutName, La
 
       // Timeline: x is the date, depth is the branch.
       const x = bucket === null ? timelineX(model, model.domain?.from ?? 0) - 1 : timelineX(model, bucket)
-      out.timeline.set([x + spread() * 0.16, 0.02 + weight * 0.35, rowZ + 0.5 + ((b + 0.5 + spread() * 0.62) / lanes) * LANE_DEPTH], i3)
+      if (entity) out.timeline.set([x + spread() * 0.1, 0.05 + random() * 0.3, linePlace.center[2] + spread() * 0.24], i3)
+      else out.timeline.set([x + spread() * 0.16, 0.02 + weight * 0.35, rowZ + 0.5 + ((b + 0.5 + spread() * 0.62) / lanes) * LANE_DEPTH], i3)
 
       // Flow: from its source, through its project, to its page.
-      const hub = flow ? hubIndex.get(String(flow.values[r] ?? MISSING_LABEL)) : undefined
+      const hub = entity ? entity.hub : flow ? hubIndex.get(String(flow.values[r] ?? MISSING_LABEL)) : undefined
       const start = hub === undefined ? flowPlace.center : layouts.flow.hubs[hub]!
       const end = flowPlace.branches[b] ?? flowPlace.center
-      const jy = spread() * 0.75
-      const jz = spread() * 0.75
+      const wide = entity ? 0.32 : 0.75
+      const jy = spread() * wide
+      const jz = spread() * wide
       out.flowA.set([start[0], start[1] + jy * 0.7, jz], i3)
       out.flowB.set([flowPlace.center[0], flowPlace.center[1] + jy * 0.5, jz * 0.6], i3)
       out.flowC.set([end[0], end[1] + jy * 0.4, jz], i3)

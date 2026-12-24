@@ -61,19 +61,24 @@ export function CameraRig({ layout, layouts, focus, framing, interactive, drift,
     const rig = controls.current
     if (!rig) return
     // A tall screen looks from above, where the ring of systems fills the height.
-    const pose = framing.pose ?? (aspect < 0.8 && layout === 'constellation' ? TALL : POSES[layout])
+    const tall = aspect < 0.8 && layout === 'constellation'
+    const pose = framing.pose ?? (tall ? TALL : POSES[layout])
     const system = focus >= 0 ? layouts[layout].systems[focus] : undefined
     const target = new Vector3(...pose.target)
-    let [halfWidth, halfHeight] = pose.half
+    const own = framing.pose ? undefined : layouts[layout].half
+    let [halfWidth, halfHeight] = own ?? pose.half
+    if (own) target.set(0, 0, layout === 'timeline' ? 0.6 : 0)
     const anchor = pose.anchor === undefined ? undefined : layouts[layout].systems[pose.anchor]
     if (anchor) target.add(new Vector3(...anchor.center))
     if (system && layout === 'constellation') {
       target.set(...system.center)
-      halfWidth = system.ring * 1.35
-      halfHeight = system.ring * 1.1
+      // A small object is shown with its neighbors. Close enough to read, far enough to know where it is.
+      halfWidth = own ? Math.max(3.6, system.ring * 3) : system.ring * 1.35
+      halfHeight = own ? Math.max(2.6, system.ring * 2.2) : system.ring * 1.1
     } else if (system && layout === 'timeline') {
-      target.set(0, 0.6, system.center[2] + 1)
+      target.set(own ? system.center[0] : 0, 0.6, system.center[2] + (own ? 0 : 1))
       halfHeight = 6
+      if (own) halfWidth = 9
     } else if (system) {
       target.y = system.center[1]
       halfHeight = 8

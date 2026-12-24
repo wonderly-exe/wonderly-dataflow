@@ -1,11 +1,14 @@
 import { useLocation } from 'wouter'
 import { SOURCES } from '../../data/sources/registry'
-import { useStore } from '../../state/useStore'
+import { useStore, type ConnectTab } from '../../state/useStore'
 import { DropZone } from '../../ui/DropZone'
+
+/** The tab of the connect dialog that belongs to a source. Files are imported right here. */
+const TAB: Record<string, ConnectTab> = { github: 'github', rest: 'rest', public: 'public' }
 
 export function SourcesPage() {
   const [, navigate] = useLocation()
-  const showDemo = useStore((s) => s.showDemo)
+  const activate = useStore((s) => s.activate)
   const set = useStore((s) => s.set)
   return (
     <div className="pointer-events-auto h-full overflow-y-auto bg-space px-4 pt-24 pb-16 sm:px-6">
@@ -23,15 +26,16 @@ export function SourcesPage() {
                 <p className="text-soft">{s.summary}</p>
                 {s.needs && <p className="mt-1 text-sm text-mute">Needs: {s.needs}</p>}
                 {s.id === 'file' && <div className="mt-4 max-w-md"><DropZone compact onDone={(id) => navigate(`/explorer/${id}`)} /></div>}
+                {TAB[s.id] && <button type="button" className="btn mt-4" onClick={() => set({ connectOpen: TAB[s.id]! })}>Connect<span className="sr-only"> {s.name}</span></button>}
               </div>
             </li>
           ))}
           <li className="grid gap-x-8 gap-y-2 border-t border-line py-6 sm:grid-cols-[14rem_1fr]">
             <h2 className="text-lg font-semibold">Demo projects</h2>
-            <label className="flex items-start gap-3">
-              <input id="show-demo" type="checkbox" className="mt-1 size-4.5 accent-[#58cdf5]" checked={showDemo} onChange={(e) => set({ showDemo: e.target.checked })} />
-              <span>Show them in the universe<span className="block text-sm text-mute">Fictional projects with generated records. They never mix with yours.</span></span>
-            </label>
+            <div>
+              <p className="text-soft">Fictional projects with generated records. They are a source of their own and never mix with real data.</p>
+              <button type="button" className="btn mt-4" onClick={() => { activate('demo'); navigate('/universe') }}>Show the demo</button>
+            </div>
           </li>
         </ul>
       </div>

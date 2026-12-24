@@ -1,5 +1,5 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { BoxGeometry, Color, InstancedMesh, MeshBasicMaterial, Object3D, ShaderMaterial, Sphere, Vector3 } from 'three'
 import type { Mark } from '../../state/useStore'
 import { LAYOUTS } from '../model/layouts'
@@ -89,7 +89,8 @@ export function Days({ model, layouts, hover, selection, focus, range, onHover, 
     hits.current?.layers.set(HIT_LAYER)
   }, [days])
 
-  useEffect(() => {
+  // Before the first frame: a mesh that is drawn once without colors gets a shader without them.
+  useLayoutEffect(() => {
     const target = mesh.current
     if (!target) return
     const color = new Color()

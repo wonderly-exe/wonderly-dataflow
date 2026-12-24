@@ -20,7 +20,10 @@ export function Tooltip() {
     return () => removeEventListener('pointermove', move)
   }, [])
 
-  const info = hover && describeMark(universe, hover)
+  const selection = useStore((s) => s.selection)
+  // The panel already shows a selected object, so repeating it would only cover something.
+  const repeated = hover?.kind === 'system' && selection?.kind === 'system' && hover.system === selection.system
+  const info = hover && !repeated ? describeMark(universe, hover) : null
   return (
     <div
       ref={box}

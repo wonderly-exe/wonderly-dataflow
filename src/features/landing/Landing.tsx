@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { formatNumber } from '../../data/format'
-import { useStore } from '../../state/useStore'
+import { DEMO_UNIVERSE, useStore } from '../../state/useStore'
 import type { LayoutName } from '../../universe/model/layouts'
 import type { Framing, Pose } from '../../universe/scene/CameraRig'
 import { DemoTag } from '../../ui/DemoTag'
@@ -41,7 +41,9 @@ function Chapter({ title, children }: { title: string; children: ReactNode }) {
 export function Landing({ onScene }: { onScene: (index: number) => void }) {
   const scroller = useRef<HTMLDivElement>(null)
   const [, navigate] = useLocation()
-  const systems = useStore((s) => s.universe.systems)
+  // The story is told with the demo, whatever source is open in the universe.
+  const { systems } = DEMO_UNIVERSE
+  const set = useStore((s) => s.set)
   const rows = systems.reduce((a, s) => a + (s.dataset?.rowCount ?? 0), 0)
   const first = systems[0]
 
@@ -73,8 +75,8 @@ export function Landing({ onScene }: { onScene: (index: number) => void }) {
             <button type="button" className="btn btn-primary min-h-12 px-6 text-base" onClick={() => navigate('/universe')}>
               Enter the universe
             </button>
-            <button type="button" className="btn min-h-12 px-5 text-base" onClick={() => navigate('/explorer')}>
-              Import a file
+            <button type="button" className="btn min-h-12 px-5 text-base" onClick={() => set({ connectOpen: 'github' })}>
+              Explore a GitHub account
             </button>
           </div>
           <p className="mt-8 flex flex-wrap items-center gap-2 text-sm text-mute">
@@ -116,6 +118,7 @@ export function Landing({ onScene }: { onScene: (index: number) => void }) {
         <h2 className="display text-[clamp(2.2rem,5vw,4.2rem)]">Now bring your own.</h2>
         <div className="mt-7 w-full max-w-md">
           <DropZone onDone={(id) => navigate(`/explorer/${id}`)} />
+          <button type="button" className="btn mt-3 min-h-11 w-full" onClick={() => set({ connectOpen: 'github' })}>Or connect GitHub, an API or public data</button>
         </div>
         <button type="button" className="btn btn-primary mt-4 min-h-12 px-6 text-base" onClick={() => navigate('/universe')}>
           Enter the universe

@@ -1,8 +1,9 @@
 import { X } from 'lucide-react'
 import { useMemo } from 'react'
 import { formatNumber, formatPercent } from '../../data/format'
-import { useStore } from '../../state/useStore'
+import { useSnapshot, useStore } from '../../state/useStore'
 import { DemoTag } from '../../ui/DemoTag'
+import { EntityPanel } from './EntityPanel'
 import { breakDown, describeMark } from './markInfo'
 
 /** Details of the selected day, page or source. */
@@ -10,9 +11,11 @@ export function Inspector({ onOpen }: { onOpen?: (systemId: string) => void }) {
   const universe = useStore((s) => s.universe)
   const selection = useStore((s) => s.selection)
   const set = useStore((s) => s.set)
+  const snapshot = useSnapshot()
   const parts = useMemo(() => (selection ? breakDown(universe, selection) : null), [universe, selection])
   const info = selection && describeMark(universe, selection)
   if (!info) return null
+  if (snapshot && selection.kind === 'system') return <EntityPanel key={info.system!.id} snapshot={snapshot} system={info.system!} />
   const { system } = info
   const max = Math.max(...(parts?.items.map((i) => i.value ?? 0) ?? [0]), 1e-9)
   return (
@@ -49,7 +52,7 @@ export function Inspector({ onOpen }: { onOpen?: (systemId: string) => void }) {
             Open {system.name}
           </button>
         )}
-        <DemoTag origin={system?.origin ?? (universe.systems.some((s) => s.origin === 'import') ? 'import' : 'demo')} />
+        <DemoTag origin={system?.origin ?? universe.systems[0]?.origin ?? 'import'} />
       </div>
     </section>
   )

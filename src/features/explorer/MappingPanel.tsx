@@ -14,7 +14,7 @@ const PARTS: { part: keyof SemanticMapping; label: string; none: string; types: 
 export function MappingPanel({ dataset }: { dataset: Dataset }) {
   const updateMapping = useStore((s) => s.updateMapping)
   const toggle = useStore((s) => s.toggleInUniverse)
-  const shown = useStore((s) => s.projects.some((p) => p.datasetId === dataset.id))
+  const shown = useStore((s) => s.projects.some((p) => p.datasetId === dataset.id)) || dataset.origin === 'demo'
   const [, navigate] = useLocation()
   return (
     <section aria-label="In the universe" className="rounded-xl border border-line bg-surface p-4">
@@ -24,7 +24,7 @@ export function MappingPanel({ dataset }: { dataset: Dataset }) {
         {PARTS.map(({ part, label, none, types }) => (
           <label key={part} className="grid gap-1 text-sm text-soft">
             {label}
-            <select id={`map-${part}`} className="field" value={dataset.mapping[part] ?? ''} onChange={(e) => updateMapping(dataset.id, { ...dataset.mapping, [part]: e.target.value || null })}>
+            <select id={`map-${part}`} className="field" disabled={dataset.origin === 'demo'} value={dataset.mapping[part] ?? ''} onChange={(e) => updateMapping(dataset.id, { ...dataset.mapping, [part]: e.target.value || null })}>
               <option value="">{none}</option>
               {dataset.columns.filter((c) => types.includes(c.type)).map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
             </select>

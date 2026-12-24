@@ -1,8 +1,12 @@
 import { formatDay, formatNumber, formatPercent, humanize } from '../../data/format'
-import { useStore } from '../../state/useStore'
+import { isEntityUniverse, useSnapshot, useStore } from '../../state/useStore'
 import { DemoTag } from '../../ui/DemoTag'
 import { Sparkbars } from '../../ui/Sparkbars'
 import type { Category, SystemModel } from '../../universe/model/system'
+import { EmptySource } from './EmptySource'
+import { EntityTable } from './EntityTable'
+import { Inspector } from './Inspector'
+import { SourceSwitcher } from './SourceSwitcher'
 
 function TopList({ title, items }: { title: string | null; items: Category[] }) {
   const sum = items.reduce((a, i) => a + i.value, 0)
@@ -65,14 +69,24 @@ function SystemRow({ system, onOpen }: { system: SystemModel; onOpen: () => void
 
 /** The same universe without 3D: for small screens, for assistive technology and for quick reading. */
 export function FlatView({ onOpen }: { onOpen: (systemId: string) => void }) {
-  const systems = useStore((s) => s.universe.systems)
+  const model = useStore((s) => s.universe)
+  const snapshot = useSnapshot()
+  const { systems } = model
   return (
     <div className="pointer-events-auto absolute inset-0 overflow-y-auto bg-space px-4 pt-22 pb-28 sm:px-6">
       <div className="mx-auto max-w-[82rem]">
+        <div className="mb-6 md:w-80"><SourceSwitcher /></div>
+        {snapshot && isEntityUniverse(model) && systems.length > 0 ? (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <EntityTable model={model} snapshot={snapshot} />
+            <div className="order-first lg:order-none"><Inspector /></div>
+          </div>
+        ) : (
         <ul>
           {systems.map((s) => <SystemRow key={s.id} system={s} onOpen={() => onOpen(s.id)} />)}
         </ul>
-        {systems.length === 0 && <p className="text-soft">No projects are shown. Import a file in the Explorer.</p>}
+        )}
+        {systems.length === 0 && <div className="max-w-md"><EmptySource /></div>}
       </div>
     </div>
   )

@@ -135,6 +135,10 @@
     font-weight: 560;
     white-space: nowrap;
   }
+  .tag-live {
+    color: var(--color-signal);
+    border-color: color-mix(in oklab, var(--color-signal) 45%, transparent);
+  }
 
   .scene-label {
     position: absolute;
@@ -188,6 +192,9 @@
   }
   .mark-label.side-left {
     transform: translate(calc(-100% - 14px), -50%);
+  }
+  .mark-label.side-above {
+    transform: translate(-50%, calc(-100% - 12px));
   }
   .mark-label.side-below {
     transform: translate(-50%, 12px);

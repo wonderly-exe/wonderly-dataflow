@@ -1,13 +1,15 @@
 import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Suspense, lazy, useEffect, useMemo } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react'
 import { useStore, type Mark, type Quality } from '../../state/useStore'
 import { computeLayouts, type LayoutName } from '../model/layouts'
 import { buildPoints } from '../model/points'
+import type { UniverseModel } from '../model/system'
 import { CameraRig, type Framing } from './CameraRig'
 import { Days } from './Days'
 import { Rows } from './Rows'
 import { Satellites } from './Satellites'
+import { Spans } from './Spans'
 import { Streams } from './Streams'
 import { SystemNode } from './SystemNode'
 import { TimeAxis } from './TimeAxis'
@@ -19,6 +21,7 @@ const Effects = lazy(() => import('./Effects'))
 const PIXEL_RATIO: Record<Quality, number> = { low: 0.8, balanced: 1.25, high: 2 }
 
 export interface UniverseCanvasProps {
+  model: UniverseModel
   layout: LayoutName
   focus: number
   framing: Framing
@@ -30,20 +33,27 @@ export interface UniverseCanvasProps {
   onOpen: (systemId: string) => void
 }
 
-function MorphClock({ layout, still }: { layout: LayoutName; still: boolean }) {
+function MorphClock({ layout, still, source }: { layout: LayoutName; still: boolean; source: string }) {
+  const shown = useRef(source)
   useEffect(() => {
+    // Another source starts as its raw table, so the change of data is seen and not only its result.
+    if (shown.current !== source) morph.jump('table')
+    shown.current = source
     if (still) morph.jump(layout)
     else morph.go(layout)
-  }, [layout, still])
+  }, [layout, still, source])
   useFrame((_, delta) => morph.tick(delta))
   return null
 }
 
 export function UniverseCanvas(props: UniverseCanvasProps) {
-  const { layout, focus, framing, interactive, labels, running, still, resetKey, onOpen } = props
-  const model = useStore((s) => s.universe)
-  const hover = useStore((s) => s.hover)
-  const selection = useStore((s) => s.selection)
+  const { model, layout, focus, framing, interactive, labels, running, still, resetKey, onOpen } = props
+  const live = useStore((s) => s.universe) === model
+  const hovered = useStore((s) => s.hover)
+  const selected = useStore((s) => s.selection)
+  // Marks are positions in the open universe. The landing shows another one.
+  const hover = live ? hovered : null
+  const selection = live ? selected : null
   const range = useStore((s) => s.range)
   const quality = useStore((s) => s.quality)
   const set = useStore((s) => s.set)
@@ -58,7 +68,20 @@ export function UniverseCanvas(props: UniverseCanvasProps) {
     if (interactive || mark === null) set({ hover: mark })
     document.body.style.cursor = mark && interactive ? 'pointer' : ''
   }
-  const onSelect = (mark: Mark): void => set({ selection: mark })
+  const entities = model.kind === 'entities'
+  const onSelect = (mark: Mark): void => {
+    // A bar of a small object leads to the object itself.
+    set({ selection: entities && mark.kind === 'day' ? { kind: 'system', system: mark.system } : mark })
+  }
+  const named = (i: number): boolean => {
+    if (labels === 'none' || layout === 'table') return false
+    if (!entities) return focus < 0 || layout === 'timeline'
+    const { entity } = model.systems[i]!
+    if (focus === i || layout === 'flow') return true
+    if (hover?.kind === 'hub') return entity!.hub === hover.index
+    // A phone has room for the first few names only.
+    return focus < 0 && (labels === 'all' ? entity!.prominent : i < 4)
+  }
 
   return (
     <Canvas
@@ -71,7 +94,7 @@ export function UniverseCanvas(props: UniverseCanvasProps) {
       aria-hidden
     >
       <primitive attach="background" object={backdrop} />
-      <MorphClock layout={layout} still={still} />
+      <MorphClock layout={layout} still={still} source={model.key} />
       <CameraRig
         layout={layout} layouts={layouts} focus={focus} framing={framing}
         interactive={interactive} drift={!still} resetKey={resetKey}
@@ -83,13 +106,15 @@ export function UniverseCanvas(props: UniverseCanvasProps) {
       />
       <Streams model={model} layouts={layouts} layout="constellation" focus={focus} hover={hover} still={still} />
       <Streams model={model} layouts={layouts} layout="flow" focus={focus} hover={hover} still={still} />
-      <TimeAxis model={model} labelled={labels === 'all' && layout === 'timeline'} />
+      <TimeAxis model={model} layouts={layouts} labelled={labels === 'all' && layout === 'timeline'} />
+      {entities && <Spans model={model} layouts={layouts} focus={focus} />}
       {model.systems.map((system, i) => (
         <SystemNode
           key={system.id} index={i} system={system} layouts={layouts}
           dimmed={focus >= 0 && focus !== i}
           active={hover?.kind === 'system' && hover.system === i}
-          labelled={labels !== 'none' && layout !== 'table' && (focus < 0 || layout === 'timeline')}
+          labelled={named(i)}
+          beside={entities && layout === 'flow'}
           onHover={onHover} onOpen={() => onOpen(system.id)}
         />
       ))}

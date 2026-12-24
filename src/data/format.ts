@@ -17,7 +17,7 @@ export const formatShortDay = (ms: number): string => shortDay.format(ms)
 export const formatMonth = (ms: number): string => month.format(ms)
 export const formatWeekday = (ms: number): string => weekday.format(ms)
 /** `landing_page` reads as "Landing page". */
-export const humanize = (name: string): string => name.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
+export const humanize = (name: string): string => name.replaceAll('_', ' ').replace(/ kb$/, ' (KB)').replace(/^./, (c) => c.toUpperCase())
 export const toIsoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10)
 
 export function formatCell(cell: Cell, column: Column): string {
@@ -29,3 +29,9 @@ export function formatCell(cell: Cell, column: Column): string {
   if (typeof cell === 'number') return precise.format(cell)
   return String(cell)
 }
+
+const clock = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit', hour12: false })
+const localDay = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' })
+/** A moment in the reader's own time zone: the time today, and the date with the time on other days. */
+export const formatMoment = (ms: number, now = Date.now()): string =>
+  new Date(ms).toDateString() === new Date(now).toDateString() ? clock.format(ms) : `${localDay.format(ms)}, ${clock.format(ms)}`

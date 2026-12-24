@@ -70,6 +70,17 @@ Nothing in the scene is decoration. Every mark has a data meaning.
 | Stream | Volume from a hub to a project |
 | Hollow dashed system | A project with no data source. It is unknown, not zero |
 
+A connected account, such as a GitHub user, is drawn with the same marks at a smaller scale:
+
+| Mark | Meaning for a GitHub account |
+|---|---|
+| System | One repository. The core follows its stars and the ring its forks, both on a logarithmic scale |
+| Color and cluster | The main language |
+| Hub and stream | A language, and its link to a repository. After selection, streams follow the share of code |
+| Point of light | One public commit, from the latest 300 |
+| Bar in the ring | Commits in one period. All repositories share one scale |
+| Line in the timeline | From the date a repository was created to its last push |
+
 The same marks rearrange into three perspectives: **Constellation** (relationships),
 **Timeline** (change) and **Flow** (source to project to page). A **2D** view carries the same
 information for small screens, assistive technology and machines without WebGL.
@@ -85,7 +96,7 @@ information for small screens, assistive technology and machines without WebGL.
 ## 6. Architecture
 
 ```
-file / API ──> source adapter ──> parse + validate ──> Dataset (columnar) + ImportReport
+connector ──> http client (cache, limits, errors) ──> normalize + validate ──> Dataset (columnar) + ImportReport
                                                           │
                                        query engine (filter, group, compare)
                                           │               │               │
@@ -98,6 +109,9 @@ file / API ──> source adapter ──> parse + validate ──> Dataset (colu
 
 | Layer | Folder | Rule |
 |---|---|---|
+| Connectors | `src/data/sources` | One per service. Knows its addresses and its answers, and nothing about 3D |
+| Fetching and caching | `src/data/net` | The only code that uses the network. Time limits, rate limits, saved copies |
+| Normalization | `src/data/normalize.ts`, `src/data/parse` | Turns answers and files into a `Dataset`, with a report |
 | Data | `src/data` | Pure TypeScript. No React, no Three.js, no DOM |
 | Universe model | `src/universe/model` | Turns datasets into systems, and systems into positions. Pure and tested |
 | Rendering | `src/universe/scene` | Draws the model. Never computes a metric |
@@ -107,7 +121,9 @@ file / API ──> source adapter ──> parse + validate ──> Dataset (colu
 
 ### Extension points
 
-- **New data source:** implement `SourceAdapter` in `src/data/sources`. It returns a `Dataset`.
+- **New dataset source:** implement `DatasetConnector` in `src/data/sources` and add it to `registry.ts`.
+- **New account-like source:** implement `WorldConnector`. It returns a `Snapshot` with an `EntityView`
+  that says which column is the size, the ring, the category and the dates. The 3D code stays as it is.
 - **New perspective:** add a layout to `src/universe/model/layouts.ts`. The scene morphs into it.
 - **New insight:** add a rule to `src/data/insights.ts`.
 - **New storage:** implement `DatasetStore`. The browser store is one; Supabase will be another.
@@ -151,11 +167,15 @@ a real browser, the tests pass, and the production build is static and deployabl
 - **[Assumption]** Import limits are 50 MB and 500,000 rows per file.
 - **[Assumption]** Dates without a time zone are read as calendar dates and are not shifted.
 - **[Assumption]** The interface is in English. Data in any language, including Arabic, is supported.
+- **[Assumption]** The universe shows one source at a time, so demo, own and live data never mix.
+- **[Assumption]** At most 36 repositories are drawn, by stars or by last push. The Explorer has all that were read.
+- **[Assumption]** Forked repositories are left out of the scene until asked for.
+- **[Assumption]** Answers are reused for 15 minutes, because GitHub allows 60 requests an hour without a token.
 - **[Assumption]** Real project names stay out of this repository, because it is public.
 
 ## 10. Future direction
 
-1. Connect the first real source, chosen by the product owner.
+1. Live sources that need no key: GitHub, REST addresses and public datasets. Built in milestone 2.
 2. Supabase accounts, workspaces and synced datasets.
 3. Google Analytics 4, Firebase and custom REST adapters, with credentials kept on the server.
 4. Saved views and dashboards, then sharing.

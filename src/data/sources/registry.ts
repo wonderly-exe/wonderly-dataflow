@@ -1,9 +1,19 @@
-import type { SourceInfo } from './adapter'
+import type { DatasetConnector, SourceInfo, WorldConnector } from './adapter'
 import { fileSource } from './file'
+import { github } from './github'
+import { publicData } from './public'
+import { rest } from './rest'
+
+/** A new integration is registered here. Nothing in the interface or the scene names a connector. */
+export const WORLD_CONNECTORS: Record<string, WorldConnector> = { github }
+export const DATASET_CONNECTORS: Record<string, DatasetConnector<never>> = { rest, public: publicData }
 
 /** `planned` sources have no code behind them. The interface must say so. */
 export const SOURCES: SourceInfo[] = [
+  github.info,
   fileSource.info,
+  rest.info,
+  publicData.info,
   {
     id: 'ga4',
     name: 'Google Analytics 4',
@@ -24,12 +34,5 @@ export const SOURCES: SourceInfo[] = [
     status: 'planned',
     summary: 'Rows from your own Postgres tables.',
     needs: 'A Supabase project, and the tables you want to explore.',
-  },
-  {
-    id: 'rest',
-    name: 'Custom REST API',
-    status: 'planned',
-    summary: 'Any endpoint that returns a list of records as JSON.',
-    needs: 'The endpoint, how it authenticates and a sample response.',
   },
 ]

@@ -49,9 +49,19 @@ function flatten(record: JsonRecord, prefix: string, out: Map<string, string | n
   }
 }
 
-export function parseJson(text: string): RawTable {
+/** Follows a dotted path such as `data.items` or `1.rows` into the response. */
+function follow(value: unknown, path: string): unknown {
+  let at = value
+  for (const step of path.split('.').filter(Boolean)) {
+    at = Array.isArray(at) ? at[Number(step)] : isRecord(at) ? at[step] : undefined
+    if (at === undefined) throw new ImportError(`The response has nothing at "${path}". Check the path to the records.`)
+  }
+  return at
+}
+
+export function parseJson(text: string, path = ''): RawTable {
   const issues: ImportIssue[] = []
-  const items = findRecords(readJson(text), issues)
+  const items = findRecords(follow(readJson(text), path), issues)
   const headers = new Map<string, number>()
   const lists = new Set<string>()
   let skipped = 0

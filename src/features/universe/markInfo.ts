@@ -1,7 +1,7 @@
 import { formatDay, formatNumber, formatPercent, formatWeekday, humanize } from '../../data/format'
 import { groupBy, nextBucket, selectRows } from '../../data/query'
 import type { Mark } from '../../state/useStore'
-import type { SystemModel, UniverseModel } from '../../universe/model/system'
+import { totalText, type SystemModel, type UniverseModel } from '../../universe/model/system'
 
 export interface MarkInfo {
   title: string
@@ -19,11 +19,19 @@ export function describeMark(model: UniverseModel, mark: Mark): MarkInfo | null 
     const hub = model.hubs[mark.index]
     if (!hub) return null
     const fed = model.systems.filter((s) => s.flows.some((f) => f.key === hub.key))
-    return { title: hub.key, subtitle: 'Source', value: `Feeds ${fed.length} ${fed.length === 1 ? 'project' : 'projects'}` }
+    if (model.kind === 'entities') return { title: hub.key, subtitle: humanize(model.hubNoun), value: hub.detail ?? null }
+    return { title: hub.key, subtitle: model.hubNoun, value: `Feeds ${fed.length} ${fed.length === 1 ? 'project' : 'projects'}` }
   }
   const system = model.systems[mark.system]
   if (!system) return null
+  const { entity } = system
   const unit = system.measureName
+  if (entity && mark.kind === 'system') {
+    return {
+      title: system.name, subtitle: model.hubs[entity.hub]?.key ?? '', system,
+      value: system.total === null ? null : totalText(system), note: 'Select to see its data.',
+    }
+  }
   if (mark.kind === 'system') {
     return {
       title: system.name, subtitle: system.description, system,
@@ -42,6 +50,9 @@ export function describeMark(model: UniverseModel, mark: Mark): MarkInfo | null 
   }
   const point = system.series[mark.index]
   if (!point) return null
+  if (entity) {
+    return { title: `${GRAIN_LABEL[system.grain]}${formatDay(point.t)}`, subtitle: system.name, value: `${formatNumber(point.value ?? 0)} ${point.value === 1 ? 'commit' : 'commits'}`, system }
+  }
   return {
     title: `${GRAIN_LABEL[system.grain]}${formatDay(point.t)}`,
     subtitle: system.grain === 'day' ? `${formatWeekday(point.t)} in ${system.name}` : system.name,
@@ -61,6 +72,11 @@ export interface Breakdown {
 export function breakDown(model: UniverseModel, mark: Mark): Breakdown | null {
   if (mark.kind === 'hub') {
     const key = model.hubs[mark.index]?.key
+    if (model.kind === 'entities') {
+      const members = model.systems.filter((s) => s.entity?.hub === mark.index)
+      const byTotal = members.toSorted((a, b) => (b.total ?? -1) - (a.total ?? -1)).slice(0, 8)
+      return { title: `By ${members[0]?.measureName ?? 'size'}`, items: byTotal.map((s) => ({ key: s.name, value: s.total })) }
+    }
     const items = model.systems.flatMap((s) => {
       const sum = s.flows.reduce((a, f) => a + f.value, 0)
       const flow = s.flows.find((f) => f.key === key)

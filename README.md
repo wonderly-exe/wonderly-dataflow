@@ -37,6 +37,9 @@ Netlify use the build command `npm run build` and the output folder `dist`.
 ## Data
 
 - The projects you see first are **demo data**: fictional, generated and labelled.
+- **GitHub**: open the data source menu, choose Connect a source and enter any public username. No token is
+  needed. GitHub allows 60 requests an hour from one network, and answers are reused for 15 minutes.
+- **REST API and public data**: the same dialog reads any address that needs no key and allows web pages.
 - Files you import are read and stored in your browser. Nothing is uploaded.
 - Accounts and cloud storage are not built yet. The database schema for them is in `supabase/`.
 

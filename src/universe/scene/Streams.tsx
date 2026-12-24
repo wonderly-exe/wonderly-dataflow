@@ -44,6 +44,9 @@ const fragmentShader = /* glsl */ `
 const SEGMENTS = 36
 const SIDES = 5
 
+/** With one stream per object there are dozens, so each one is finer. */
+const FINE = 0.4
+
 interface Link {
   from: Vec3
   to: Vec3
@@ -70,7 +73,7 @@ function curveFor({ from, to }: Link, layout: LayoutName): CubicBezierCurve3 {
 }
 
 /** Merges all tubes into one geometry, so every stream is a single draw call. */
-function mergeLinks(links: Link[], layout: LayoutName): BufferGeometry {
+function mergeLinks(links: Link[], layout: LayoutName, scale: number): BufferGeometry {
   const ring = SIDES + 1
   const per = (SEGMENTS + 1) * ring
   const position = new Float32Array(links.length * per * 3)
@@ -78,12 +81,12 @@ function mergeLinks(links: Link[], layout: LayoutName): BufferGeometry {
   const colors = new Float32Array(links.length * per * 3)
   const index: number[] = []
   links.forEach((link, l) => {
-    const tube = new TubeGeometry(curveFor(link, layout), SEGMENTS, layout === 'flow' ? 0.015 + 0.16 * link.share : 0.01 + 0.06 * link.share, SIDES)
+    const tube = new TubeGeometry(curveFor(link, layout), SEGMENTS, layout === 'flow' ? 0.015 + 0.16 * link.share * scale : 0.01 + 0.06 * link.share * scale, SIDES)
     const offset = l * per
     position.set(tube.getAttribute('position').array, offset * 3)
     const color = new Color(link.color)
     for (let v = 0; v < per; v++) {
-      stream.set([Math.floor(v / ring) / SEGMENTS, link.share, link.system, link.hub], (offset + v) * 4)
+      stream.set([Math.floor(v / ring) / SEGMENTS, link.share * scale, link.system, link.hub], (offset + v) * 4)
       colors.set([color.r, color.g, color.b], (offset + v) * 3)
     }
     for (const i of tube.index!.array) index.push(i + offset)
@@ -128,7 +131,7 @@ interface StreamsProps {
 
 /** Volume from each hub to each system. Width and light follow the share of that system's total. */
 export function Streams({ model, layouts, layout, focus, hover, still }: StreamsProps) {
-  const geometry = useMemo(() => mergeLinks(linksFor(model, layouts, layout), layout), [model, layouts, layout])
+  const geometry = useMemo(() => mergeLinks(linksFor(model, layouts, layout), layout, model.kind === 'entities' ? FINE : 1), [model, layouts, layout])
   const material = useMemo(
     () =>
       new ShaderMaterial({

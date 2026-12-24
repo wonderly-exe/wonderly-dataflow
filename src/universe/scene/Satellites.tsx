@@ -18,7 +18,7 @@ interface NodeProps {
   dimmed: boolean
   active: boolean
   shape: 'sphere' | 'octahedron'
-  side: 'left' | 'right' | 'below'
+  side: 'left' | 'right' | 'above' | 'below'
   /** Hidden in the table, and in the timeline when it has no place there. */
   inTimeline: boolean
   onHover: (over: boolean) => void
@@ -103,9 +103,10 @@ export function Satellites({ model, layouts, layout, focus, hover, selection, la
     return model.hubs.map((h, index) => ({
       mark: { kind: 'hub', index } satisfies Mark,
       places: placesOf(layouts, (l) => l.hubs[index]),
+      color: h.color ?? '#e9eefc',
       radius: 0.12 + 0.16 * Math.sqrt(h.value / max),
       label: h.key,
-      detail: connected > 1 ? `${Math.round((h.value / connected) * 100)}% avg.` : `${Math.round(h.value * 100)}%`,
+      detail: h.detail ? h.detail : connected > 1 ? `${Math.round((h.value / connected) * 100)}% avg.` : `${Math.round(h.value * 100)}%`,
       feeds: new Set(model.systems.flatMap((s, i) => (s.flows.some((f) => f.key === h.key) ? [i] : []))),
     }))
   }, [model, layouts])
@@ -130,11 +131,10 @@ export function Satellites({ model, layouts, layout, focus, hover, selection, la
         <CategoryNode
           key={h.label}
           {...h}
-          color="#e9eefc"
           shape="octahedron"
-          side={layout === 'flow' ? 'left' : 'below'}
-          inTimeline={false}
-          labelled={labels && (layout === 'flow' || (layout === 'constellation' && focus < 0))}
+          side={layout !== 'constellation' ? 'left' : model.kind === 'entities' ? 'above' : 'below'}
+          inTimeline={model.kind === 'entities'}
+          labelled={labels && (layout === 'flow' || (layout === 'constellation' && focus < 0) || (layout === 'timeline' && model.kind === 'entities'))}
           dimmed={focus >= 0 && !h.feeds.has(focus)}
           active={same(hover, h.mark) || same(selection, h.mark)}
           onHover={(over) => onHover(over ? h.mark : null)}

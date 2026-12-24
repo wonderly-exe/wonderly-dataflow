@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'wouter'
-import { useStore, type Mark, type Perspective } from '../../state/useStore'
+import { useAllDatasets, useStore, type Mark, type Perspective } from '../../state/useStore'
 
 interface Command {
   id: string
@@ -11,11 +11,12 @@ interface Command {
 
 const PERSPECTIVES: Perspective[] = ['constellation', 'timeline', 'flow']
 
-export function CommandPalette() {
+export function CommandPalette({ onOpen }: { onOpen: (systemId: string) => void }) {
   const open = useStore((s) => s.paletteOpen)
   const set = useStore((s) => s.set)
   const universe = useStore((s) => s.universe)
-  const datasets = useStore((s) => s.datasets)
+  const datasets = useAllDatasets()
+  const snapshots = useStore((s) => s.snapshots)
   const [, navigate] = useLocation()
   const dialog = useRef<HTMLDialogElement>(null)
   const [text, setText] = useState('')
@@ -45,8 +46,16 @@ export function CommandPalette() {
       navigate('/universe')
       set({ selection: mark, flat: false })
     }
+    const entities = universe.kind === 'entities'
+    const show = (source: string) => (): void => {
+      useStore.getState().activate(source)
+      navigate('/universe')
+    }
     return [
-      ...universe.systems.map((s) => ({ id: `s-${s.id}`, label: s.name, hint: 'Project', run: () => navigate(`/project/${s.id}`) })),
+      ...universe.systems.map((s) => ({ id: `s-${s.id}`, label: s.name, hint: entities ? 'In the universe' : 'Project', run: () => {
+        if (entities) navigate('/universe')
+        onOpen(s.id)
+      } })),
       ...PERSPECTIVES.map((p) => ({
         id: `p-${p}`, label: `Show the ${p}`, hint: 'Perspective',
         run: () => {
@@ -54,15 +63,21 @@ export function CommandPalette() {
           set({ perspective: p, flat: false })
         },
       })),
+      { id: 'c-github', label: 'Explore a GitHub account', hint: 'Connect', run: () => set({ connectOpen: 'github' }) },
+      { id: 'c-rest', label: 'Connect a REST API', hint: 'Connect', run: () => set({ connectOpen: 'rest' }) },
+      { id: 'c-public', label: 'Add a public dataset', hint: 'Connect', run: () => set({ connectOpen: 'public' }) },
+      ...snapshots.map((s) => ({ id: `w-${s.id}`, label: s.title, hint: s.service, run: show(s.id) })),
+      { id: 'w-mine', label: 'My data', hint: 'Source', run: show('mine') },
+      { id: 'w-demo', label: 'Demo projects', hint: 'Source', run: show('demo') },
       { id: 'n-explorer', label: 'Import a file', hint: 'Explorer', run: () => navigate('/explorer') },
       { id: 'n-sources', label: 'Data sources', hint: 'Page', run: () => navigate('/sources') },
-      ...universe.hubs.map((h, index) => ({ id: `h-${h.key}`, label: h.key, hint: 'Source', run: select({ kind: 'hub', index }) })),
+      ...universe.hubs.map((h, index) => ({ id: `h-${h.key}`, label: h.key, hint: universe.hubNoun, run: select({ kind: 'hub', index }) })),
       ...datasets.map((d) => ({ id: `d-${d.id}`, label: `${d.name} rows`, hint: 'Dataset', run: () => navigate(`/explorer/${d.id}`) })),
       ...universe.systems.flatMap((s, system) =>
         s.branches.map((b, index) => ({ id: `b-${s.id}-${b.key}`, label: b.key, hint: s.name, run: select({ kind: 'branch', system, index }) })),
       ),
     ]
-  }, [universe, datasets, navigate, set])
+  }, [universe, datasets, snapshots, navigate, set, onOpen])
 
   const needle = text.trim().toLowerCase()
   const found = commands.filter((c) => `${c.label} ${c.hint}`.toLowerCase().includes(needle)).slice(0, 9)

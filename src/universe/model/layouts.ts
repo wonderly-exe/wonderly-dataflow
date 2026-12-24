@@ -1,4 +1,5 @@
 import { mulberry32 } from '../../lib/random'
+import { entityLayouts } from './entityLayouts'
 import type { SystemModel, UniverseModel } from './system'
 
 /** The order is the index used by the shader weights. */
@@ -25,6 +26,10 @@ export interface SystemPlacement {
 export interface Layout {
   systems: SystemPlacement[]
   hubs: Vec3[]
+  /** Half of the width and height that show everything. Without it the camera uses its standard pose. */
+  half?: [number, number]
+  /** The ruler of the timeline: its near and far edge, and one baseline per lane. */
+  axis?: { back: number; front: number; lanes: number[] }
 }
 
 export const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
@@ -32,7 +37,7 @@ export const TIMELINE_WIDTH = 34
 const LANE_DEPTH = 2.6
 const BAR_HEIGHT = 2.6
 
-const share = (value: number, max: number): number => (max > 0 ? value / max : 0)
+export const share = (value: number, max: number): number => (max > 0 ? value / max : 0)
 
 /** Angle of a bucket on a ring. Time runs clockwise from the front, with a small opening between end and start. */
 export const ringAngle = (index: number, count: number): number => Math.PI / 2 + ((index + 0.5) / Math.max(1, count)) * Math.PI * 1.94 + 0.09
@@ -121,7 +126,11 @@ function timeline(model: UniverseModel): Layout {
       ]),
     }
   })
-  return { systems, hubs: model.hubs.map((_, h) => [0, 9, -6 - h]) }
+  return {
+    systems,
+    hubs: model.hubs.map((_, h) => [0, 9, -6 - h]),
+    axis: { back: timelineRowZ(0, n) - 0.6, front: timelineRowZ(n - 1, n) + 3.6, lanes: systems.map((_, i) => timelineRowZ(i, n)) },
+  }
 }
 
 /** Spreads items over a column, each with room in proportion to its weight. */
@@ -187,6 +196,10 @@ function table(model: UniverseModel, origin: Layout): Layout {
 }
 
 export function computeLayouts(model: UniverseModel): Record<LayoutName, Layout> {
+  if (model.kind === 'entities') {
+    const e = entityLayouts(model)
+    return { table: table(model, e.constellation), ...e }
+  }
   const c = constellation(model)
   return { table: table(model, c), constellation: c, timeline: timeline(model), flow: flow(model) }
 }
