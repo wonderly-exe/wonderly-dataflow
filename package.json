@@ -15,12 +15,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MaysamMB/wonderly-dataflow.git"
+    "url": "git+https://github.com/wonderly-exe/wonderly-dataflow.git"
   },
   "bugs": {
-    "url": "https://github.com/MaysamMB/wonderly-dataflow/issues"
+    "url": "https://github.com/wonderly-exe/wonderly-dataflow/issues"
   },
-  "homepage": "https://github.com/MaysamMB/wonderly-dataflow#readme",
+  "homepage": "https://github.com/wonderly-exe/wonderly-dataflow#readme",
   "dependencies": {
     "@fontsource-variable/mona-sans": "^5.3.1",
     "@react-three/drei": "^10.7.9",
